@@ -24,8 +24,8 @@ import org.springframework.stereotype.Repository;
  * entirely under one read lock, so its content and totalElements always agree, and no
  * iteration can ever see a concurrent modification.
  *
- * <p>Stored products are never handed out directly: callers get copies, and updates put a
- * new instance into the map instead of mutating the shared one.
+ * <p>{@link Product} is immutable, so handing out stored instances is safe; an update puts a
+ * new instance into the map instead of changing the shared one.
  */
 @Repository
 public class InMemoryProductRepository implements ProductRepository {
@@ -62,7 +62,6 @@ public class InMemoryProductRepository implements ProductRepository {
             List<Product> content = products.values().stream()
                     .skip((long) page * size)
                     .limit(size)
-                    .map(InMemoryProductRepository::copy)
                     .toList();
             return new PageResult<>(content, page, size, products.size());
         } finally {
@@ -74,7 +73,7 @@ public class InMemoryProductRepository implements ProductRepository {
     public Optional<Product> findById(UUID id) {
         lock.readLock().lock();
         try {
-            return Optional.ofNullable(products.get(id)).map(InMemoryProductRepository::copy);
+            return Optional.ofNullable(products.get(id));
         } finally {
             lock.readLock().unlock();
         }
@@ -82,14 +81,13 @@ public class InMemoryProductRepository implements ProductRepository {
 
     @Override
     public Product save(Product product) {
-        Product stored = copy(product);
         lock.writeLock().lock();
         try {
-            products.put(stored.getId(), stored);
+            products.put(product.getId(), product);
         } finally {
             lock.writeLock().unlock();
         }
-        return copy(stored);
+        return product;
     }
 
     @Override
@@ -100,10 +98,9 @@ public class InMemoryProductRepository implements ProductRepository {
             if (existing == null) {
                 return Optional.empty();
             }
-            Product updated = copy(updater.apply(copy(existing)));
-            updated.setId(id);
+            Product updated = updater.apply(existing);
             products.put(id, updated);
-            return Optional.of(copy(updated));
+            return Optional.of(updated);
         } finally {
             lock.writeLock().unlock();
         }
@@ -117,9 +114,5 @@ public class InMemoryProductRepository implements ProductRepository {
         } finally {
             lock.writeLock().unlock();
         }
-    }
-
-    private static Product copy(Product product) {
-        return product.toBuilder().build();
     }
 }
