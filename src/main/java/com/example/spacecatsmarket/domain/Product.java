@@ -3,9 +3,9 @@ package com.example.spacecatsmarket.domain;
 import java.math.BigDecimal;
 import java.util.UUID;
 import lombok.Builder;
-import lombok.Data;
+import lombok.Value;
 
-@Data
+@Value
 @Builder(toBuilder = true)
 public class Product {
     private UUID id;

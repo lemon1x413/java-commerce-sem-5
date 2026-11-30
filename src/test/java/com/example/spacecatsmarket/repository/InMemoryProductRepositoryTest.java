@@ -31,6 +31,16 @@ class InMemoryProductRepositoryTest {
         assertEquals(1, last.content().size());
         assertFalse(repository.findPage(0, 5).hasNext());
         assertTrue(repository.findPage(5, 2).content().isEmpty());
+        assertFalse(repository.findPage(Integer.MAX_VALUE, 1).hasNext()); // page + 1 must not overflow
+    }
+
+    @Test
+    void updateDoesNotResurrectDeletedProduct() {
+        UUID id = repository.findPage(0, 1).content().getFirst().getId();
+        repository.deleteById(id);
+
+        assertTrue(repository.update(id, p -> p.toBuilder().name("Comet Bowl").build()).isEmpty());
+        assertTrue(repository.findById(id).isEmpty());
     }
 
     @Test
