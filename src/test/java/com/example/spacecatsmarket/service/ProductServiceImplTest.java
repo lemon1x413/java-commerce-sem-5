@@ -12,6 +12,7 @@ import com.example.spacecatsmarket.domain.Category;
 import com.example.spacecatsmarket.domain.PageResult;
 import com.example.spacecatsmarket.domain.Product;
 import com.example.spacecatsmarket.exception.CategoryNotFoundException;
+import com.example.spacecatsmarket.exception.UnknownReferenceException;
 import com.example.spacecatsmarket.exception.ProductNotFoundException;
 import com.example.spacecatsmarket.repository.ProductRepository;
 import java.math.BigDecimal;
@@ -109,7 +110,7 @@ class ProductServiceImplTest {
             Product input = product(null).toBuilder().category(Category.builder().id(unknown).build()).build();
 
             assertThatThrownBy(() -> productService.createProduct(input))
-                    .isInstanceOf(CategoryNotFoundException.class);
+                    .isInstanceOf(UnknownReferenceException.class);
             verify(productRepository, never()).save(any());
         }
     }

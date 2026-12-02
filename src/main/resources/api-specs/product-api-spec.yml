@@ -68,6 +68,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
+        '409':
+          description: A product with this name (ignoring case) already exists in the category
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
 
   /api/v1/products/{id}:
     parameters:
@@ -128,6 +134,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
+        '409':
+          description: Name already used in the category, or the product was changed by someone else
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
 
     delete:
       summary: Delete a product
@@ -139,6 +151,12 @@ paths:
           description: Product deleted successfully
         '404':
           description: Product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '409':
+          description: Product is part of existing orders
           content:
             application/json:
               schema:

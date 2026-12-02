@@ -1,0 +1,18 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-product-name-unique-per-category
+      author: spacecats
+      changes:
+        - addUniqueConstraint:
+            tableName: product
+            columnNames: category_id, name
+            constraintName: uq_product_category_name
+  - changeSet:
+      id: 002-product-name-index
+      author: spacecats
+      changes:
+        - createIndex:
+            indexName: idx_product_name
+            tableName: product
+            columns:
+              - column: { name: name }

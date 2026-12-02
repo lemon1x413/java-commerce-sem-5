@@ -1,0 +1,115 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-seq-category
+      author: spacecats
+      changes:
+        - createSequence: { sequenceName: category_id_seq, startValue: 1, incrementBy: 50 }
+  - changeSet:
+      id: 001-seq-product
+      author: spacecats
+      changes:
+        - createSequence: { sequenceName: product_id_seq, startValue: 1, incrementBy: 50 }
+  - changeSet:
+      id: 001-seq-orders
+      author: spacecats
+      changes:
+        - createSequence: { sequenceName: orders_id_seq, startValue: 1, incrementBy: 50 }
+  - changeSet:
+      id: 001-seq-order_item
+      author: spacecats
+      changes:
+        - createSequence: { sequenceName: order_item_id_seq, startValue: 1, incrementBy: 50 }
+  - changeSet:
+      id: 001-table-category
+      author: spacecats
+      changes:
+        - createTable:
+            tableName: category
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: reference, type: UUID, constraints: { nullable: false } }
+              - column: { name: name, type: VARCHAR(100), constraints: { nullable: false } }
+  - changeSet:
+      id: 001-table-product
+      author: spacecats
+      changes:
+        - createTable:
+            tableName: product
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: reference, type: UUID, constraints: { nullable: false } }
+              - column: { name: name, type: VARCHAR(100), constraints: { nullable: false } }
+              - column: { name: description, type: VARCHAR(500) }
+              - column: { name: price, type: "NUMERIC(12,2)", constraints: { nullable: false } }
+              - column: { name: category_id, type: BIGINT, constraints: { nullable: false } }
+  - changeSet:
+      id: 001-table-orders
+      author: spacecats
+      changes:
+        - createTable:
+            tableName: orders
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: order_number, type: UUID, constraints: { nullable: false } }
+              - column: { name: created_at, type: TIMESTAMP WITH TIME ZONE, constraints: { nullable: false } }
+  - changeSet:
+      id: 001-table-order_item
+      author: spacecats
+      changes:
+        - createTable:
+            tableName: order_item
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: order_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: product_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: quantity, type: INT, constraints: { nullable: false } }
+              - column: { name: unit_price, type: "NUMERIC(12,2)", constraints: { nullable: false } }
+  - changeSet:
+      id: 001-constraints
+      author: spacecats
+      changes:
+        - addForeignKeyConstraint:
+            baseTableName: product
+            baseColumnNames: category_id
+            constraintName: fk_product_category
+            referencedTableName: category
+            referencedColumnNames: id
+        - addForeignKeyConstraint:
+            baseTableName: order_item
+            baseColumnNames: order_id
+            constraintName: fk_order_item_order
+            referencedTableName: orders
+            referencedColumnNames: id
+        - addForeignKeyConstraint:
+            baseTableName: order_item
+            baseColumnNames: product_id
+            constraintName: fk_order_item_product
+            referencedTableName: product
+            referencedColumnNames: id
+        - addUniqueConstraint: { tableName: category, columnNames: reference, constraintName: uq_category_reference }
+        - addUniqueConstraint: { tableName: product, columnNames: reference, constraintName: uq_product_reference }
+        - addUniqueConstraint: { tableName: orders, columnNames: order_number, constraintName: uq_orders_order_number }
+        - addUniqueConstraint: { tableName: order_item, columnNames: "order_id, product_id", constraintName: uq_order_item_order_product }
+  - changeSet:
+      id: 001-checks
+      author: spacecats
+      changes:
+        - sql: ALTER TABLE product ADD CONSTRAINT ck_product_price CHECK (price > 0)
+        - sql: ALTER TABLE order_item ADD CONSTRAINT ck_order_item_quantity CHECK (quantity > 0)
+      rollback:
+        - sql: ALTER TABLE product DROP CONSTRAINT ck_product_price
+        - sql: ALTER TABLE order_item DROP CONSTRAINT ck_order_item_quantity
+  - changeSet:
+      id: 001-indexes
+      author: spacecats
+      changes:
+        - createIndex:
+            indexName: idx_product_category_id
+            tableName: product
+            columns:
+              - column: { name: category_id }
+        - createIndex:
+            indexName: idx_order_item_product_id
+            tableName: order_item
+            columns:
+              - column: { name: product_id }

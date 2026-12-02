@@ -1,0 +1,18 @@
+databaseChangeLog:
+  - changeSet:
+      id: 006-product-name-unique-ignoring-case
+      author: spacecats
+      changes:
+        - dropUniqueConstraint:
+            tableName: product
+            constraintName: uq_product_category_name
+        - createIndex:
+            indexName: uq_product_category_lower_name
+            tableName: product
+            unique: true
+            columns:
+              - column: { name: category_id }
+              - column: { name: "lower(name)", computed: true }
+      rollback:
+        - dropIndex: { tableName: product, indexName: uq_product_category_lower_name }
+        - addUniqueConstraint: { tableName: product, columnNames: "category_id, name", constraintName: uq_product_category_name }

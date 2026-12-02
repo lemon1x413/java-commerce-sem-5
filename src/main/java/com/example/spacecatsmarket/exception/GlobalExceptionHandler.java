@@ -3,6 +3,8 @@ package com.example.spacecatsmarket.exception;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.util.stream.Collectors;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -29,9 +31,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return validationProblem(detail, request);
     }
 
-    @ExceptionHandler(ProductNotFoundException.class)
+    @ExceptionHandler({ProductNotFoundException.class, OrderNotFoundException.class,
+            CategoryNotFoundException.class})
     public ProblemDetail handleProductNotFound(
-            ProductNotFoundException ex, HttpServletRequest request) {
+            RuntimeException ex, HttpServletRequest request) {
         ProblemDetail problemDetail = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
         problemDetail.setType(URI.create("https://cosmo-cats.market/errors/not-found"));
         problemDetail.setTitle("Resource not found");
@@ -40,12 +43,50 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problemDetail;
     }
 
-    @ExceptionHandler(CategoryNotFoundException.class)
-    public ProblemDetail handleCategoryNotFound(
-            CategoryNotFoundException ex, HttpServletRequest request) {
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail handleIntegrityViolation(
+            DataIntegrityViolationException ex, HttpServletRequest request) {
+        String cause = String.valueOf(ex.getMostSpecificCause().getMessage());
+        if (cause.contains("uq_product_category_lower_name")) {
+            return conflict("A product with this name already exists in this category.", request);
+        }
+        if (cause.contains("fk_order_item_product")) {
+            return conflict("Product is part of existing orders and cannot be deleted.", request);
+        }
+        if (cause.contains("uq_category_name")) {
+            return conflict("A category with this name already exists.", request);
+        }
+        if (cause.contains("fk_product_category")) {
+            return conflict("Category still has products and cannot be deleted.", request);
+        }
         ProblemDetail problemDetail = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
-        problemDetail.setType(URI.create("https://cosmo-cats.market/errors/unknown-category"));
-        problemDetail.setTitle("Unknown category");
+        problemDetail.setType(URI.create("https://cosmo-cats.market/errors/validation"));
+        problemDetail.setTitle("Data rejected");
+        problemDetail.setDetail("The data violates a database constraint.");
+        problemDetail.setInstance(URI.create(request.getRequestURI()));
+        return problemDetail;
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ProblemDetail handleConcurrentUpdate(HttpServletRequest request) {
+        return conflict("The resource was changed by someone else. Reload it and retry.", request);
+    }
+
+    private ProblemDetail conflict(String detail, HttpServletRequest request) {
+        ProblemDetail problemDetail = ProblemDetail.forStatus(HttpStatus.CONFLICT);
+        problemDetail.setType(URI.create("https://cosmo-cats.market/errors/conflict"));
+        problemDetail.setTitle("Data conflict");
+        problemDetail.setDetail(detail);
+        problemDetail.setInstance(URI.create(request.getRequestURI()));
+        return problemDetail;
+    }
+
+    @ExceptionHandler(UnknownReferenceException.class)
+    public ProblemDetail handleUnknownReference(
+            UnknownReferenceException ex, HttpServletRequest request) {
+        ProblemDetail problemDetail = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+        problemDetail.setType(URI.create("https://cosmo-cats.market/errors/unknown-" + ex.getKind()));
+        problemDetail.setTitle("Unknown " + ex.getKind());
         problemDetail.setDetail(ex.getMessage());
         problemDetail.setInstance(URI.create(request.getRequestURI()));
         return problemDetail;

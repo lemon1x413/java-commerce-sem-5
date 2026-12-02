@@ -52,4 +52,48 @@ class CategoryServiceImplTest {
                 .isInstanceOf(CategoryNotFoundException.class)
                 .hasMessageContaining(unknown.toString());
     }
+
+    @Test
+    void createCategoryAssignsNewId() {
+        when(categoryRepository.save(org.mockito.ArgumentMatchers.any(Category.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        Category created = categoryService.createCategory("Moon Rocks");
+
+        assertThat(created.getId()).isNotNull();
+        assertThat(created.getName()).isEqualTo("Moon Rocks");
+    }
+
+    @Test
+    void renameCategoryReturnsRenamed() {
+        Category renamed = Category.builder().id(FOOD.getId()).name("Star Food").build();
+        when(categoryRepository.rename(FOOD.getId(), "Star Food")).thenReturn(Optional.of(renamed));
+
+        assertThat(categoryService.renameCategory(FOOD.getId(), "Star Food")).isEqualTo(renamed);
+    }
+
+    @Test
+    void renameCategoryThrowsWhenMissing() {
+        UUID unknown = UUID.randomUUID();
+        when(categoryRepository.rename(unknown, "x")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> categoryService.renameCategory(unknown, "x"))
+                .isInstanceOf(CategoryNotFoundException.class);
+    }
+
+    @Test
+    void deleteCategoryThrowsWhenMissing() {
+        UUID unknown = UUID.randomUUID();
+        when(categoryRepository.deleteById(unknown)).thenReturn(false);
+
+        assertThatThrownBy(() -> categoryService.deleteCategory(unknown))
+                .isInstanceOf(CategoryNotFoundException.class);
+    }
+
+    @Test
+    void deleteCategorySucceedsWhenFound() {
+        when(categoryRepository.deleteById(FOOD.getId())).thenReturn(true);
+
+        categoryService.deleteCategory(FOOD.getId());
+    }
 }
