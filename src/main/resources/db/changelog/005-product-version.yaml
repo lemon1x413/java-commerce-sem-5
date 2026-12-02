@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-product-version
+      author: spacecats
+      changes:
+        - addColumn:
+            tableName: product
+            columns:
+              - column: { name: version, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }

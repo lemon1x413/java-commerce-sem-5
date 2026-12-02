@@ -10,4 +10,11 @@ public interface CategoryRepository {
     List<Category> findAll();
 
     Optional<Category> findById(UUID id);
+
+    Category save(Category category);
+
+    /** Returns empty when no category has this id. */
+    Optional<Category> rename(UUID id, String name);
+
+    boolean deleteById(UUID id);
 }

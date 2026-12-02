@@ -5,3 +5,11 @@ services:
       - "9090:8080"
     volumes:
       - ./wiremock:/home/wiremock
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: spacecats
+      POSTGRES_USER: spacecats
+      POSTGRES_PASSWORD: spacecats
+    ports:
+      - "5432:5432"

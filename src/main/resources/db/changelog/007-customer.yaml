@@ -1,0 +1,17 @@
+databaseChangeLog:
+  - changeSet:
+      id: 007-customer-sequence
+      author: spacecats
+      changes:
+        - createSequence: { sequenceName: customer_id_seq, startValue: 1, incrementBy: 50 }
+  - changeSet:
+      id: 007-customer-table
+      author: spacecats
+      changes:
+        - createTable:
+            tableName: customer
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: email, type: VARCHAR(255), constraints: { nullable: false } }
+              - column: { name: name, type: VARCHAR(100), constraints: { nullable: false } }
+        - addUniqueConstraint: { tableName: customer, columnNames: email, constraintName: uq_customer_email }

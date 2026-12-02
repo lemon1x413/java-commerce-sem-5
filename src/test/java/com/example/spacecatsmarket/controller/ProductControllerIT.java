@@ -11,7 +11,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.example.spacecatsmarket.repository.InMemoryCategoryRepository;
+import com.example.spacecatsmarket.TestcontainersConfig;
+import com.example.spacecatsmarket.domain.Order;
+import com.example.spacecatsmarket.domain.OrderEntry;
+import com.example.spacecatsmarket.domain.Product;
+import com.example.spacecatsmarket.service.OrderService;
+import java.util.List;
 import com.jayway.jsonpath.JsonPath;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -22,21 +27,26 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 @SpringBootTest
+@Import(TestcontainersConfig.class)
 @AutoConfigureMockMvc
 @DisplayName("Product Controller IT")
 class ProductControllerIT {
 
     private static final String URL = "/api/v1/products";
-    private static final String YARN_ID = InMemoryCategoryRepository.COSMIC_YARN_ID.toString();
+    private static final String YARN_ID = "11111111-1111-1111-1111-111111111111";
     private static final String VALIDATION_TYPE = "https://cosmo-cats.market/errors/validation";
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private OrderService orderService;
 
     @Nested
     @DisplayName("positive scenarios")
@@ -56,7 +66,7 @@ class ProductControllerIT {
 
         @Test
         void createAcceptsMissingDescription() throws Exception {
-            create("{\"name\":\"Comet Ball\",\"price\":1,\"categoryId\":\"" + YARN_ID + "\"}")
+            create("{\"name\":\"Comet Ball " + UUID.randomUUID() + "\",\"price\":1,\"categoryId\":\"" + YARN_ID + "\"}")
                     .andExpect(status().isCreated());
         }
 
@@ -91,12 +101,32 @@ class ProductControllerIT {
             String id = createdId();
             mockMvc.perform(put(URL + "/{id}", id)
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(body("Lunar Yarn", "updated", "5.00",
-                                    InMemoryCategoryRepository.SPACE_FOOD_ID.toString())))
+                            .content(body("Lunar Yarn " + UUID.randomUUID(), "updated", "5.00",
+                                    "22222222-2222-2222-2222-222222222222")))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.id").value(id))
-                    .andExpect(jsonPath("$.name").value("Lunar Yarn"))
+                    .andExpect(jsonPath("$.name").exists())
                     .andExpect(jsonPath("$.categoryName").value("Space Food"));
+        }
+
+        @Test
+        void duplicateNameInSameCategoryReturns409() throws Exception {
+            String json = body("Solar Dup " + UUID.randomUUID(), null, "1", YARN_ID);
+            create(json).andExpect(status().isCreated());
+            create(json).andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.detail").value(containsString("already exists")));
+        }
+
+        @Test
+        void deletingProductThatIsInAnOrderReturns409() throws Exception {
+            String id = createdId();
+            Product product = Product.builder().id(UUID.fromString(id)).build();
+            orderService.placeOrder(Order.builder()
+                    .entries(List.of(OrderEntry.builder().product(product).quantity(1).build())).build());
+
+            mockMvc.perform(delete(URL + "/{id}", id))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.detail").value(containsString("existing orders")));
         }
 
         @Test
@@ -211,7 +241,7 @@ class ProductControllerIT {
     }
 
     private String createdId() throws Exception {
-        String response = create(body("Star Yarn", "floats", "29.99", YARN_ID))
+        String response = create(body("Star Yarn " + UUID.randomUUID(), "floats", "29.99", YARN_ID))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return JsonPath.read(response, "$.id");

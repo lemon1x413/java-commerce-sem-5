@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-category-name-unique
+      author: spacecats
+      changes:
+        - addUniqueConstraint:
+            tableName: category
+            columnNames: name
+            constraintName: uq_category_name
