@@ -18,9 +18,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
 
 @SpringBootTest
 @Import(TestcontainersConfig.class)
+@WithMockUser(roles = "ADMIN")
 class OrderServiceIT {
 
     private static final UUID YARN = UUID.fromString("11111111-1111-1111-1111-111111111111");
