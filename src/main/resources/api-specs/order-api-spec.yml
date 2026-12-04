@@ -7,6 +7,10 @@ info:
 servers:
   - url: http://localhost:8080
 
+security:
+  - apiKey: []
+  - bearer: []
+
 paths:
   /api/v1/categories:
     get:
@@ -195,6 +199,15 @@ paths:
           $ref: '#/components/responses/Problem'
 
 components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-API-KEY
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
   parameters:
     Id:
       name: id

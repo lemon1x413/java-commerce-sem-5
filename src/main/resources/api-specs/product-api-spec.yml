@@ -7,6 +7,10 @@ info:
 servers:
   - url: http://localhost:8080
 
+security:
+  - apiKey: []
+  - bearer: []
+
 paths:
   /api/v1/products:
     get:
@@ -163,6 +167,15 @@ paths:
                 $ref: '#/components/schemas/ProblemDetail'
 
 components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-API-KEY
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
   schemas:
     ProductDto:
       type: object

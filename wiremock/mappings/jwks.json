@@ -1,0 +1,24 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/.well-known/jwks.json"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "keys": [
+        {
+          "kty": "RSA",
+          "kid": "demo",
+          "use": "sig",
+          "alg": "RS256",
+          "n": "pr38OlgXqG1cDKNlLDNmgiZd2W7ss8F-9OqGJ5fc_EAIONYR04UjPawWfNmL81cPtxlR1wf1SSxWi343c4WzN3CD-qxmeZtZNo730Ba-KzS8BnQxA77f2f2iPATIs5A8USncR67NaCA82i91G1kWprG2cKQswzsoizMbN3cjnpj_rAv-nOENdwa6obf-tkML2s8CqoDS2kSKBTH7FbRq4Cp2HApFZeK1cVd_LR7pHyjGpdpzNLtPLDj8w_Ah_CygXGm8Bg_16BNM2yLCViQCcJRzE49OIoliPpE-CNKv3Z4FMdlDgANZo1dIDusReBnJSb_tj2pfvTrQUJVXBd1UCQ",
+          "e": "AQAB"
+        }
+      ]
+    }
+  }
+}
